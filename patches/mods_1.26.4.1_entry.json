@@ -1,0 +1,42 @@
+{
+  "name": "26.4.1",
+  "coreMods": [
+    {
+      "slug": "Vivecraft",
+      "version": "1.0",
+      "download_link": "https://github.com/QuestCraftPlusPlus/VivecraftBuilder/releases/download/26.4.1/vivecraft.jar"
+    },
+    {
+      "slug": "Fabric-API",
+      "version": "0.97.0",
+      "download_link": "https://cdn.modrinth.com/data/P7dR8mSH/versions/xklQBMta/fabric-api-0.97.0%2B1.20.4.jar"
+    }
+  ],
+  "defaultMods": [
+    {
+      "slug": "Sodium",
+      "version": "0.5.8",
+      "download_link": "https://github.com/QuestCraftPlusPlus/sodium-fabric/releases/download/mc1.20.4-0.5.8/sodium-fabric-0.5.8+mc1.20.4.jar"
+    },
+    {
+      "slug": "Cloth-Config",
+      "version": "13.0.114",
+      "download_link": "https://cdn.modrinth.com/data/9s6osm5g/versions/YFpDLLdu/cloth-config-13.0.114-fabric.jar"
+    },
+    {
+      "slug": "Fabric-Language-Kotlin",
+      "version": "1.10.16+kotlin.1.9.21",
+      "download_link": "https://cdn.modrinth.com/data/Ha28R6CL/versions/VJUqKopR/fabric-language-kotlin-1.10.16%2Bkotlin.1.9.21.jar"
+    },
+    {
+      "slug": "Modern-Fix",
+      "version": "5.10.0",
+      "download_link": "https://cdn.modrinth.com/data/nmDcB62a/versions/vxDb5tOq/modernfix-fabric-5.10.0%2Bmc1.20.3.jar"
+    },
+    {
+      "slug": "Lithium",
+      "version": "0.12.1",
+      "download_link": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/nMhjKWVE/lithium-fabric-mc1.20.4-0.12.1.jar"
+    }
+  ]
+}
