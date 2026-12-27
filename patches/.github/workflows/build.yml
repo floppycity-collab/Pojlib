@@ -1,0 +1,129 @@
+name: Build QuestCraft Offline APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      username:
+        description: 'Offline username (optional, for testing)'
+        required: false
+        default: 'Player'
+
+env:
+  POJLIB_DIR: Pojlib-QuestCraft
+  UNITY_PROJECT_DIR: QCXR-XR-Wrapper
+
+jobs:
+  build-pojlib:
+    name: Build Pojlib AAR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositories
+        uses: actions/checkout@v4
+        with:
+          path: Pojlib-QuestCraft
+          repository: questcraftplusplus/pojlib
+          ref: QuestCraft
+
+      - name: Apply offline account patches
+        run: |
+          # Patches are committed to this repo under patches/
+          cp patches/MinecraftAccount.java Pojlib-QuestCraft/src/main/java/pojlib/account/MinecraftAccount.java
+          cp patches/LoginHelper.java Pojlib-QuestCraft/src/main/java/pojlib/account/LoginHelper.java
+          cp patches/API.java Pojlib-QuestCraft/src/main/java/pojlib/API.java
+          echo "Patches applied"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Pojlib AAR
+        working-directory: Pojlib-QuestCraft
+        run: ./gradlew assembleRelease
+
+      - name: Upload Pojlib AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: pojlib-aar
+          path: Pojlib-QuestCraft/build/outputs/aar/*.aar
+          retention-days: 7
+
+  build-unity-apk:
+    name: Build Unity APK (QuestCraft)
+    needs: build-pojlib
+    runs-on: ubuntu-latest
+    # Unity build requires a Unity license. Set UNITY_EMAIL, UNITY_PASSWORD, UNITY_SERIAL as repo secrets.
+    if: github.event_name == 'workflow_dispatch' || vars.UNITY_EMAIL != ''
+    steps:
+      - name: Checkout Pojlib
+        uses: actions/checkout@v4
+        with:
+          path: Pojlib-QuestCraft
+          repository: questcraftplusplus/pojlib
+          ref: QuestCraft
+
+      - name: Checkout Unity wrapper
+        uses: actions/checkout@v4
+        with:
+          path: QCXR-XR-Wrapper
+          repository: QuestCraftPlusPlus/QCXR-XR-Wrapper
+          ref: main
+
+      - name: Apply offline account patches
+        run: |
+          cp patches/MinecraftAccount.java Pojlib-QuestCraft/src/main/java/pojlib/account/MinecraftAccount.java
+          cp patches/LoginHelper.java Pojlib-QuestCraft/src/main/java/pojlib/account/LoginHelper.java
+          cp patches/API.java Pojlib-QuestCraft/src/main/java/pojlib/API.java
+
+      - name: Download Pojlib AAR
+        uses: actions/download-artifact@v4
+        with:
+          name: pojlib-aar
+          path: Pojlib-QuestCraft/build/outputs/aar
+
+      - name: Copy Pojlib AAR into Unity plugins
+        run: |
+          mkdir -p QCXR-XR-Wrapper/Assets/Plugins/Android
+          cp Pojlib-QuestCraft/build/outputs/aar/*.aar QCXR-XR-Wrapper/Assets/Plugins/Android/pojlib-release.aar
+
+      - name: Build Unity APK
+        uses: game-ci/unity-builder@v2
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: QCXR-XR-Wrapper
+          targetPlatform: Android
+          androidVersionCode: 1
+          androidVersionName: 1.0.0-offline
+          androidKeyStoreName: release.keystore
+          androidKeyStoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEY_ALIAS }}
+          androidKeyaliasPassword: ${{ secrets.ANDROID_KEY_ALIAS_PASSWORD }}
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: questcraft-apk
+          path: QCXR-XR-Wrapper/build/*.apk
+          retention-days: 7
+
+  notify:
+    name: Notify completion
+    needs: [build-pojlib, build-unity-apk]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Check results
+        run: |
+          if [[ "${{ needs.build-unity-apk.result }}" == "success" ]]; then
+            echo "✅ QuestCraft APK built successfully!"
+            echo "Download the APK from the workflow artifacts."
+          else
+            echo "⚠️ Pojlib AAR built, but Unity APK step skipped or failed."
+            echo "You still need Unity license secrets for full APK build."
+          fi
